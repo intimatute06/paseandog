@@ -70,15 +70,13 @@ class PlanificadorAgenda
             $libres = $this->bloquesLibres($user, $dia->dayOfWeekIso);
 
             //ubicar las salidas de ESE dia y quedarme con las que podrian ser paseo
-    
+
             $candidatasPaseo = $this->ubicarNecesidades($user, $user->perros, $dia->toDateString(), $libres, $intervaloMenor);
 
             // convertir en paseo las mejores candidatas hasta cumplir la meta
             $this->convertirEnPaseos($candidatasPaseo, $metaPaseo, $perrosPaseo);
 
             $this->ubicarComidas($user, $perrosQueComen, $dia->toDateString(), $libres);
-
-            
         }
     }
 
@@ -119,12 +117,12 @@ class PlanificadorAgenda
     }
 
     //intensidad del paseo, normal a menos que el perro tenga enfermedad
-    private function calcularIntensidad($perro){
+    private function calcularIntensidad($perro)
+    {
         $intensidad = $perro->raza->nivel_energia;
-        foreach($perro->enfermedades as $registro){
-            if($registro->activa && $registro->enfermedad->intensidad_max !== null){
+        foreach ($perro->enfermedades as $registro) {
+            if ($registro->activa && $registro->enfermedad->intensidad_max !== null) {
                 $intensidad = $registro->enfermedad->intensidad_max;
-
             }
         }
         return $intensidad;
@@ -199,13 +197,13 @@ class PlanificadorAgenda
 
         //armar la lista de horas de salida segun el intervalo
         $horasSalida = [];
-        while($hora<$acostarse){
+        while ($hora < $acostarse) {
             $horasSalida[] = $hora->copy();
             $hora->addMinutes($intervalo * 60);
         }
         //arreglo de la ultima salida debe salir antes de dormir
         $ultima = end($horasSalida);
-        if($ultima->diffInMinutes($acostarse) > 60){
+        if ($ultima->diffInMinutes($acostarse) > 60) {
             $horasSalida[] = $acostarse->copy()->subMinutes(15);
         }
 
@@ -214,11 +212,20 @@ class PlanificadorAgenda
         $candidatasPaseo = [];
 
         //para empezar a colocar las necesidades en los huecos libres
-        foreach($horasSalida as $horaSalidaCarbon) {
+        foreach ($horasSalida as $horaSalidaCarbon) {
             // la hora en texto, para comparar con los huecos y guardar
             $horaSalida = $horaSalidaCarbon->format('H:i:s');
 
-            // Pregunta a la funcion
+            //si no cae en un hueco moverla al borde mas cercano
+            if (!$this->estaLibre($horaSalida, $libres)) {
+                $nueva = $this->moverAlBorde($horaSalidaCarbon, $libres);
+                if ($nueva) {
+                    $horaSalidaCarbon = $nueva;
+                    $horaSalida = $horaSalidaCarbon->format('H:i:s');
+                }
+            }
+
+            // la alerta se decide con la hora ya movida 
             $alerta = $this->estaLibre($horaSalida, $libres) ? null : 'Sin hueco libre: delegar o usar alternativa';
 
             //guardar el evento en la agenda gracias al user_id lo pone en relacion
@@ -349,13 +356,13 @@ class PlanificadorAgenda
         $falta = $metaPaseo;
 
         //lo que falta a cada perro segun su raza
-        $faltaPerro =[];
-        foreach($perrosPaseo as $p){
+        $faltaPerro = [];
+        foreach ($perrosPaseo as $p) {
             //anotamos lo que le falta a cada perro
             $faltaPerro[$p['perro']->id] = $p['meta'];
         }
 
-        
+
 
         //repartir
         foreach ($candidatasPaseo as $c) {
@@ -373,9 +380,9 @@ class PlanificadorAgenda
 
             ]);
 
-            foreach($perrosPaseo as $p){
+            foreach ($perrosPaseo as $p) {
                 $id = $p['perro']->id;
-                $minutosPerro = min($faltaPerro[$id],$minutos);
+                $minutosPerro = min($faltaPerro[$id], $minutos);
                 //lo que falta a este perro, lo que dura este paseo para no caminar de mas
 
                 $c['evento']->agendaperro()->where('perro_id', $id)->update([
@@ -383,7 +390,6 @@ class PlanificadorAgenda
                     'intensidad' => $p['intensidad'],
                 ]);
                 $faltaPerro[$id] = $faltaPerro[$id] - $minutosPerro;
-
             }
 
             //restar lo que ya asigne en cada vuelta
@@ -391,6 +397,34 @@ class PlanificadorAgenda
         }
     }
 
-    //resolver conflictos: borde, delegaciones, alternativas, alertas
-    private function resolverConflicto() {}
+    //buscar el borde del hueco mas cercano
+    private function moverAlBorde($horaCarbon, $libres)
+    {
+        $mejor = null; //mejor hora encontrada
+        $menorDistancia = 61; //menor o igual 
+
+        foreach ($libres as $hueco) {
+            //adelantar al final del hueco a menos 15 minutos de la salida
+            $antes = Carbon::parse($hueco['fin'])->subMinutes(15);
+            $despues = Carbon::parse($hueco['inicio']);
+            //si el borde esta antes de la salida
+            if ($antes < $horaCarbon) {
+                $distancia = $antes->diffInMinutes($horaCarbon);
+                if ($distancia <= $menorDistancia) {
+                    $menorDistancia = $distancia;
+                    $mejor = $antes;
+                }
+            }
+
+            //soolo si ese borde esta despues de la salida
+            if ($despues > $horaCarbon) {
+                $distancia = $horaCarbon->diffInMinutes($despues);
+                if ($distancia < $menorDistancia) {
+                    $menorDistancia = $distancia;
+                    $mejor = $despues;
+                }
+            }
+        }
+        return $mejor;
+    }
 }
