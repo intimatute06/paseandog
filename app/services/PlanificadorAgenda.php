@@ -61,6 +61,11 @@ class PlanificadorAgenda
             }
         }
 
+        //delegar
+        $contacto = $user->contactos()->where('predeterminado', true)->first(); //solo puede haber un predeterminado
+        //alternativas
+        $altNecesidades = $user->alternativas()->where('aplica_a', 'necesidades')->first();
+        $altComida      = $user->alternativas()->where('aplica_a', 'comida')->first();
 
         for ($i = 0; $i < 7; $i++) {
             //obtenemos el dia por cada vuelta fecha(dia)+1+2 y asi
@@ -71,12 +76,12 @@ class PlanificadorAgenda
 
             //ubicar las salidas de ESE dia y quedarme con las que podrian ser paseo
 
-            $candidatasPaseo = $this->ubicarNecesidades($user, $user->perros, $dia->toDateString(), $libres, $intervaloMenor);
+            $candidatasPaseo = $this->ubicarNecesidades($user, $user->perros, $dia->toDateString(), $libres, $intervaloMenor, $contacto, $altNecesidades);
 
             // convertir en paseo las mejores candidatas hasta cumplir la meta
             $this->convertirEnPaseos($candidatasPaseo, $metaPaseo, $perrosPaseo);
 
-            $this->ubicarComidas($user, $perrosQueComen, $dia->toDateString(), $libres);
+            $this->ubicarComidas($user, $perrosQueComen, $dia->toDateString(), $libres, $contacto, $altComida);
         }
     }
 
@@ -189,7 +194,7 @@ class PlanificadorAgenda
     }
 
     //ubicar las salidas de necesidades segun el intervalo
-    private function ubicarNecesidades($user, $perros, $fecha, $libres, $intervalo)
+    private function ubicarNecesidades($user, $perros, $fecha, $libres, $intervalo, $contacto, $altNecesidades)
     {
         //LA HORA ARRANCA  al levantarse y el limite es acostar
         $hora = Carbon::parse($user->hora_levantarse); //carbon para que la hora sea objeto que se pueda calcular el intervalo
@@ -225,8 +230,25 @@ class PlanificadorAgenda
                 }
             }
 
-            // la alerta se decide con la hora ya movida 
-            $alerta = $this->estaLibre($horaSalida, $libres) ? null : 'Sin hueco libre: delegar o usar alternativa';
+            //quedo libre moviendola?
+            $libre = $this->estaLibre($horaSalida, $libres);
+
+            //si no queda libre y hay un contacto predeterminado se delega
+            $contactoId = null;
+            $alternativaId = null;
+            if (! $libre && $contacto) {
+                $contactoId = $contacto->id;
+                $alerta = 'Delegado a ' . $contacto->nombre;
+            } elseif (! $libre && $altNecesidades) {
+                $alternativaId = $altNecesidades->id;
+                $alerta = 'Usar ' . $altNecesidades->nombre;
+            } elseif (!$libre) {
+                $alerta = 'Sin hueco libre: delegar o usar alternativa';
+            } else {
+                $alerta = null;
+            }
+
+
 
             //guardar el evento en la agenda gracias al user_id lo pone en relacion
             $evento = $user->agenda()->create([
@@ -234,6 +256,8 @@ class PlanificadorAgenda
                 'hora_inicio' => $horaSalida,
                 'duracion_min' => 15,
                 'tipo' => 'necesidades',
+                'contacto_id' => $contactoId,
+                'alternativa_id' => $alternativaId,
                 'alerta' => $alerta,
             ]);
 
@@ -287,7 +311,7 @@ class PlanificadorAgenda
     }
 
     //ubicar las comidas segun la dieta
-    private function ubicarComidas($user, $perrosQueComen, $fecha, $libres)
+    private function ubicarComidas($user, $perrosQueComen, $fecha, $libres, $contacto, $altComida)
     {
         //cuantas veces come el perro que mas come
         $maxComidas = 0;
@@ -323,7 +347,22 @@ class PlanificadorAgenda
         //guardar cada comida con los perros que aplican
         foreach ($listaComidas as $comida) {
             $horaComida = $comida['hora']->format('H:i:s');
-            $alerta = $this->estaLibre($horaComida, $libres) ? null : 'Sin hueco libre: delegar o usar dispensador';
+            $libre = $this->estaLibre($horaComida, $libres);
+             //lo mismo de arriba
+            $contactoId = null;
+            $alternativaId = null;
+
+            if (! $libre && $contacto) {
+                $contactoId = $contacto->id;
+                $alerta = 'Delegado a ' . $contacto->nombre;
+            } elseif (! $libre && $altComida) {
+                $alternativaId = $altComida->id;
+                $alerta = 'Usar ' . $altComida->nombre;
+            } elseif (! $libre) {
+                $alerta = 'Sin hueco libre: delegar o usar dispensador';
+            } else {
+                $alerta = null;
+            }
 
             //evento de comida
             $evento = $user->agenda()->create([
@@ -331,6 +370,8 @@ class PlanificadorAgenda
                 'hora_inicio'  => $horaComida,
                 'duracion_min' => 15,
                 'tipo'         => 'comida',
+                'contacto_id'  =>$contactoId,
+                'alternativa_id' => $alternativaId,
                 'alerta'       => $alerta,
             ]);
             //perros que aplican a la comida
