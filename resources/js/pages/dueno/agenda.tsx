@@ -77,7 +77,7 @@ export default function Agenda({ eventos }: { eventos: Evento[] }) {
                                         {evento.agendaperro.map((ap) => (
                                             <div key={ap.id}>
                                                 {ap.perro.nombre} · {ap.estado}{ap.porcion_g ? ` · ${ap.porcion_g} g` : ''}
-                                                {ap.minutos_requeridos ? ` · ${ap.minutos_requeridos} min (${ap.intensidad})` : ''}
+                                                {ap.minutos_requeridos ? ` · ${ap.minutos_requeridos} min${ap.intensidad ? ` (${ap.intensidad})` : ''}` : ''}
                                             </div>
                                         ))}
                                     </td>

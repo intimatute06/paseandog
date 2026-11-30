@@ -4,6 +4,7 @@
 namespace App\Services;
 
 
+use App\Models\ActividadCompensacion;
 use App\Models\Dieta;
 use App\Models\Etapa;
 use App\Models\User;
@@ -78,10 +79,12 @@ class PlanificadorAgenda
 
             $candidatasPaseo = $this->ubicarNecesidades($user, $user->perros, $dia->toDateString(), $libres, $intervaloMenor, $contacto, $altNecesidades);
 
-            // convertir en paseo las mejores candidatas hasta cumplir la meta
-            $this->convertirEnPaseos($candidatasPaseo, $metaPaseo, $perrosPaseo);
-
             $this->ubicarComidas($user, $perrosQueComen, $dia->toDateString(), $libres, $contacto, $altComida);
+
+            // convertir en paseo las mejores candidatas hasta cumplir la meta
+            $faltaPerro = $this->convertirEnPaseos($candidatasPaseo, $metaPaseo, $perrosPaseo);
+            //compensacion
+            $this->programarCompensacion($user, $dia->toDateString(), $libres, $faltaPerro, $perrosPaseo);
         }
     }
 
@@ -348,7 +351,7 @@ class PlanificadorAgenda
         foreach ($listaComidas as $comida) {
             $horaComida = $comida['hora']->format('H:i:s');
             $libre = $this->estaLibre($horaComida, $libres);
-             //lo mismo de arriba
+            //lo mismo de arriba
             $contactoId = null;
             $alternativaId = null;
 
@@ -370,7 +373,7 @@ class PlanificadorAgenda
                 'hora_inicio'  => $horaComida,
                 'duracion_min' => 15,
                 'tipo'         => 'comida',
-                'contacto_id'  =>$contactoId,
+                'contacto_id'  => $contactoId,
                 'alternativa_id' => $alternativaId,
                 'alerta'       => $alerta,
             ]);
@@ -410,6 +413,10 @@ class PlanificadorAgenda
             if ($falta <= 0) {
                 break;
             }
+            //si no hay tiempo para un paseo de verdad, esta candidata no sirve
+            if($c['disponible']<20){
+                continue;
+            }
 
             //lo que falta o lo que cabe, lo menor
             $minutos = min($falta, $c['disponible']); //sale de ubicarNecesidades
@@ -436,7 +443,64 @@ class PlanificadorAgenda
             //restar lo que ya asigne en cada vuelta
             $falta = $falta - $minutos;
         }
+
+        return $faltaPerro;
     }
+
+    //funcion //si algun perro le faltan minutos de paseo se programa una actividad de compensacion
+    private function programarCompensacion($user, $fecha, $libres, $faltaPerro, $perrosPaseo)
+    {
+        //el que mas necesita 
+        $maxFalta = 0;
+        foreach ($faltaPerro as $falta) {
+            if ($falta > $maxFalta) {
+                $maxFalta = $falta;
+            }
+        }
+        //si a nadie lae falta no hay por que compensar
+        if ($maxFalta <= 0) {
+            return;
+        }
+
+        //la actividad: la de mayor factor, rinde mas minutos
+        $actividad = ActividadCompensacion::orderByDesc('factor_equivalencia')->first();
+        if (!$actividad) {
+            return;
+        }
+
+        //cuantos minutos de actividad ceil redondea
+        $minutos = (int) ceil($maxFalta / (float) $actividad->factor_equivalencia);
+
+        //cuando, al inicio del ultimo hueco libre del dia 
+        $ultimoHueco = end($libres);
+        if ($ultimoHueco) {
+            $hora = $ultimoHueco['inicio'];
+        } else {
+            $hora = Carbon::parse($user->hora_acostarse)->subMinutes(60)->format('H:i:s');
+        }
+
+        //guardar el evento
+        $evento = $user->agenda()->create([
+            'fecha' => $fecha,
+            'hora_inicio' => $hora,
+            'duracion_min' => $minutos,
+            'tipo'  => 'compensacion',
+            'actividad_id' => $actividad->id,
+        ]);
+
+        //cada perro con sus minutos
+        foreach ($perrosPaseo as $p) {
+            $id = $p['perro']->id;
+            if ($faltaPerro[$id] > 0) {
+                $evento->agendaperro()->create([
+                    'perro_id' => $id,
+                    'minutos_requeridos' => (int) ceil($faltaPerro[$id] / (float) $actividad->factor_equivalencia),
+
+                ]);
+            }
+        }
+    }
+
 
     //buscar el borde del hueco mas cercano
     private function moverAlBorde($horaCarbon, $libres)
