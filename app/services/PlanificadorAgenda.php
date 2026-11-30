@@ -19,8 +19,10 @@ class PlanificadorAgenda
         //es void por que solo guarda la agenda  
 
         $fecha = Carbon::today();
-        // antes de generar, borro la agenda de este usuario desde esa fecha en adelante (para no duplicar)
-        $user->agenda()->where('fecha', '>=', $fecha->toDateString())->delete();
+        //si hay eventos marcados se borran los no marcados
+        $user->agenda()->where('fecha', '>=', $fecha->toDateString())->whereDoesntHave('agendaperro', function ($q) {
+            $q->where('estado', '!=', 'pendiente');
+        })->delete();
 
 
         //para los 2 perros
@@ -414,7 +416,7 @@ class PlanificadorAgenda
                 break;
             }
             //si no hay tiempo para un paseo de verdad, esta candidata no sirve
-            if($c['disponible']<20){
+            if ($c['disponible'] < 20) {
                 continue;
             }
 

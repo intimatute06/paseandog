@@ -57,6 +57,9 @@ Route::middleware(['auth'])->prefix('dueno')->name('dueno.')->group(function () 
     Route::put('alternativas',[DuenoAlternativaController::class, 'guardar'])->name('alternativas.guardar');
     Route::get('agenda',[AgendaController::class,'index'])->name('agenda.index');
     Route::post('agenda',[AgendaController::class,'generar'])->name('agenda.generar');
+    Route::put('agenda/perro/{registro}', [AgendaController::class, 'marcar'])->name('agenda.marcar');
+    Route::get('agenda/evento/{evento}', [AgendaController::class, 'evento'])->name('agenda.evento');
+    Route::put('agenda/evento/{evento}', [AgendaController::class, 'guardarEvento'])->name('agenda.guardar');
 });
 
 

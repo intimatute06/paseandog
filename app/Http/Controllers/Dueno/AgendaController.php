@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers\Dueno;
 
+use App\Models\AgendaPerro;
 use App\Http\Controllers\Controller;
+use App\Models\ActividadCompensacion;
+use App\Models\Agenda;
 use App\Services\PlanificadorAgenda;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -18,15 +22,115 @@ class AgendaController extends Controller
 
     //index siemre index
 
-    public function index(Request $request){
+    public function index(Request $request)
+    {
         //los eventos para la agenda
         $eventos =  $request->user() //la persona
-        ->agenda()//sus eventos
-        ->where('fecha', '>=', today()->toDateString())
-        ->with('agendaperro.perro')//con la agenda del perro que sirve de camino para traer el nombre del perro gracias a la conexion agenda
-        ->orderBy('fecha')//ordenados por diay dentro del dia 
-        ->orderBy('hora_inicio')//por hota
-        ->get();//trae la lista
-        return Inertia::render('dueno/agenda',['eventos'=> $eventos]);
+            ->agenda() //sus eventos
+            ->where('fecha', '>=', today()->toDateString())
+            ->with('agendaperro.perro') //con la agenda del perro que sirve de camino para traer el nombre del perro gracias a la conexion agenda
+            ->orderBy('fecha') //ordenados por diay dentro del dia 
+            ->orderBy('hora_inicio') //por hota
+            ->get(); //trae la lista
+        return Inertia::render('dueno/agenda', ['eventos' => $eventos]);
     }
+
+    public function marcar(Request $request, AgendaPerro $registro)
+    {
+        if ($registro->agenda->user_id !== $request->user()->id) {
+            abort(403);
+        }
+        $datos = $request->validate([
+            'estado' => ['required', 'in:cumplido,incompleto,omitido'],
+            'minutos_realizados' => ['nullable', 'integer', 'min:0'],
+        ]);
+        $registro->update($datos);
+        return back();
+    }
+
+    public function evento(Request $request, Agenda $evento)
+    {
+        if ($evento->user_id !== $request->user()->id) {
+            abort(403);
+        }
+        //traer a sus perros con el perro el contascto y la alternativa
+        $evento->load('agendaperro.perro', 'contacto', 'alternativa');
+
+        //la actividad que mas rinde para la compensacion
+        $actividad = ActividadCompensacion::orderByDesc('factor_equivalencia')->first();
+
+        return Inertia::render('dueno/evento', [
+            'evento' => $evento,
+            'actividad' => $actividad,
+        ]);
+    }
+
+    //guarrdas como le fue a cada perro
+    public function guardarEvento(Request $request, Agenda $evento)
+    {
+        if ($evento->user_id !== $request->user()->id) {
+            abort(403);
+        }
+
+        //validar la lista de perros que llega
+        $datos = $request->validate([
+            'perros' => ['required', 'array'],
+            'perros.*.id' => ['required', 'integer'],
+            'perros.*.estado'             => ['required', 'in:pendiente,cumplido,incompleto,omitido'],
+            'perros.*.minutos_realizados' => ['nullable', 'integer', 'min:0'],
+        ]);
+        $deficitPorPerro = [];
+        foreach ($datos['perros'] as $fila) {
+            //solo filas que pertenecen a este evento
+            $registro = $evento->agendaperro()->find($fila['id']);
+            if (! $registro) {
+                continue;
+            }
+
+
+            //minutos realizados
+            if ($evento->tipo === 'paseo') {
+                $minutos = $fila['minutos_realizados'];
+            } else {
+                $minutos = null;
+            }
+
+            $registro->update([
+                'estado' => $fila['estado'],
+                'minutos_realizados' => $minutos,
+            ]);
+
+            //paseo incompleto se calcula el deficit
+            if ($evento->tipo === 'paseo' && $fila['estado'] === 'incompleto') {
+                $deficit = $registro->minutos_requeridos - (int) $fila['minutos_realizados'];
+                if ($deficit > 0) {
+                    $deficitPorPerro[$registro->perro_id] = $deficit;
+                }
+            }
+        }
+        //si hay deficit, crear la compensacion, borrando la anterior para evitar duplicados 
+        $actividad = ActividadCompensacion::orderByDesc('factor_equivalencia')->first();
+        Agenda::where('compensa_agenda_id', $evento->id)->delete();
+
+        if($deficitPorPerro && $actividad){
+            $factor = (float) $actividad->factor_equivalencia;
+
+            $compensacion = $request->user()->agenda()->create([
+                'fecha' => $evento->fecha,
+                'hora_inicio' => Carbon::parse($request->user()->hora_acostarse)->subMinutes(60)->format('H:i:s'),
+                'duracion_min' => (int) ceil(max($deficitPorPerro)/ $factor),
+                'tipo' => 'compensacion',
+                'actividad_id' => $actividad->id,
+                'compensa_agenda_id' => $evento->id,
+            ]);
+            foreach($deficitPorPerro as $perroId => $deficit){
+                $compensacion->agendaperro()->create([
+                    'perro_id' => $perroId,
+                    'minutos_requeridos' => (int) ceil($deficit/$factor),
+                ]);
+            }
+        }
+        return to_route('dueno.agenda.index');
+    }
+
 }

@@ -38,4 +38,12 @@ class Agenda extends Model
     public function agendaperro(){
         return $this->hasMany(AgendaPerro::class);
     }
+    //contacto al que se delego
+    public function contacto(){
+        return $this->belongsTo(ContactoApoyo::class, 'contacto_id');
+    }
+    //alternativa en casa que se usa
+    public function alternativa(){
+        return $this->belongsTo(Alternativa::class, 'alternativa_id');
+    }
 }
