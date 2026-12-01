@@ -88,11 +88,15 @@ class AgendaController extends Controller
             }
 
 
-            //minutos realizados
-            if ($evento->tipo === 'paseo') {
-                $minutos = $fila['minutos_realizados'];
-            } else {
+            //minutos realizados en paseo
+            if ($evento->tipo !== 'paseo'){
                 $minutos = null;
+            }elseif($fila['estado'] === 'cumplido'){
+                $minutos = $registro->minutos_requeridos;
+            }elseif($fila['estado'] === 'omitido'){
+                $minutos = 0;
+            }else{
+                $minutos = $fila['minutos_realizados']; //incompleto, lo que puso
             }
 
             $registro->update([

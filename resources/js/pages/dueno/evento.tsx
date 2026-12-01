@@ -1,4 +1,4 @@
-import AppLayout from '@/layouts/app-layout';
+import AppLayout from '../../layouts/app-layout';
 import { Head, Link, useForm } from '@inertiajs/react';
 
 interface Perro { nombre: string }
@@ -78,9 +78,9 @@ export default function EventoPage({ evento, actividad }: { evento: Evento; acti
                             </p>
 
                             <div className="mt-2 flex items-end gap-4">
-                                {/* 3 botones de estado */}
+                               
                                 <div className="flex">
-                                    {['cumplido', 'incompleto', 'omitido'].map((est) => (
+                                    {(esPaseo ? ['cumplido', 'incompleto', 'omitido'] : ['cumplido', 'omitido']).map((est) => (
                                         <button
                                             key={est}
                                             type="button"
@@ -92,8 +92,8 @@ export default function EventoPage({ evento, actividad }: { evento: Evento; acti
                                     ))}
                                 </div>
 
-                                {/* minutos realizados: solo en paseos */}
-                                {esPaseo && (
+                               
+                                {esPaseo && fila.estado === 'incompleto' && (
                                     <label className="text-sm">
                                         Minutos realizados
                                         <input
@@ -107,7 +107,7 @@ export default function EventoPage({ evento, actividad }: { evento: Evento; acti
                                 )}
                             </div>
 
-                            {/* compensación propuesta si el paseo quedó incompleto */}
+                            
                             {fila.estado === 'incompleto' && deficit > 0 && actividad && (
                                 <div className="mt-2 rounded border border-green-600 p-2 text-sm">
                                     Compensación propuesta: déficit {ap.minutos_requeridos} − {fila.minutos_realizados} = {deficit} min ·{' '}
@@ -118,7 +118,7 @@ export default function EventoPage({ evento, actividad }: { evento: Evento; acti
                     );
                 })}
 
-                {/* botones */}
+                
                 <div className="mt-4 flex gap-3">
                     <button
                         disabled={processing}
