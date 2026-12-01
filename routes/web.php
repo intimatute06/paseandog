@@ -13,6 +13,7 @@ use App\Http\Controllers\Dueno\ContactoController;
 use App\Http\Controllers\Dueno\HorarioController;
 use App\Http\Controllers\Dueno\PerroController;
 use App\Http\Controllers\Dueno\PerroEnfermedadController;
+use App\Http\Controllers\Dueno\ReporteController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -60,6 +61,7 @@ Route::middleware(['auth'])->prefix('dueno')->name('dueno.')->group(function () 
     Route::put('agenda/perro/{registro}', [AgendaController::class, 'marcar'])->name('agenda.marcar');
     Route::get('agenda/evento/{evento}', [AgendaController::class, 'evento'])->name('agenda.evento');
     Route::put('agenda/evento/{evento}', [AgendaController::class, 'guardarEvento'])->name('agenda.guardar');
+    Route::get('reporte', [ReporteController::class, 'index'])->name('reporte.index');
 });
 
 

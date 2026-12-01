@@ -24,6 +24,7 @@ const duenoNavItems: NavItem[] = [
     { title: 'Contactos', url: '/dueno/contactos' },
     { title: 'Alternativas en casa', url: '/dueno/alternativas' },
     { title: 'Mi agenda', url: '/dueno/agenda' },
+    { title: 'Reporte', url: '/dueno/reporte' },
 ];
 
 export function AppSidebar() {
