@@ -37,28 +37,37 @@ export default function Reporte({ dias, porcentaje, planificados, cumplidos, com
     return (
         <AppLayout>
             <Head title="Reporte" />
-            <div className="p-4">
+            <div className="mx-auto w-full max-w-5xl p-4">
+                <div className="rounded-xl border bg-card p-6 shadow-sm">
                 <h1 className="mb-1 text-2xl font-bold">Reporte de cumplimiento</h1>
-                <p className="mb-4 opacity-70">Últimos 7 días</p>
+                <p className="mb-5 text-sm text-muted-foreground">Compara lo planificado con lo realizado en los últimos 7 días.</p>
 
-                {/* tarjeta del porcentaje de la semana */}
-                <div className="mb-6 rounded border p-4">
-                    <p className="text-sm opacity-70">Cumplimiento de la semana</p>
-                    <p className="text-4xl font-bold">{porcentaje}%</p>
-                    <p className="text-sm">
-                        {cumplidos} cumplidos + {compensados} compensados de {planificados} planificados
-                    </p>
+                {/* tarjetas de resumen de la semana */}
+                <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+                    {[
+                        ['Cumplimiento', `${porcentaje} %`],
+                        ['Cumplidos', cumplidos],
+                        ['Compensados', compensados],
+                        ['No cumplidos', planificados - cumplidos - compensados],
+                    ].map(([titulo, valor]) => (
+                        <div key={String(titulo)} className="rounded-lg border bg-card p-4">
+                            <p className="text-xs text-muted-foreground">{titulo}</p>
+                            <p className="text-2xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>{valor}</p>
+                        </div>
+                    ))}
                 </div>
 
+                <h2 className="mb-2 font-semibold">Detalle por día</h2>
                 {/* tabla de los 7 días */}
-                <table className="w-full text-left">
-                    <thead>
-                        <tr className="border-b">
+                <table className="w-full text-left text-sm">
+                    <thead className="bg-muted/60">
+                        <tr>
                             <th className="p-2">Día</th>
                             <th className="p-2">Estado</th>
                             <th className="p-2">Cumplidos</th>
                             <th className="p-2">Compensados</th>
                             <th className="p-2">Planificados</th>
+                            <th className="p-2">No cumplidos</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -73,10 +82,17 @@ export default function Reporte({ dias, porcentaje, planificados, cumplidos, com
                                 <td className="p-2">{d.cumplidos}</td>
                                 <td className="p-2">{d.compensados}</td>
                                 <td className="p-2">{d.planificados}</td>
+                                <td className="p-2">{d.planificados - d.cumplidos - d.compensados}</td>
                             </tr>
                         ))}
                     </tbody>
                 </table>
+
+                {/* la fórmula, como en el wireframe */}
+                <p className="mt-4 text-xs text-muted-foreground">
+                    Cumplimiento = ({cumplidos} cumplidos + {compensados} compensados) ÷ {planificados} planificados × 100 = {porcentaje} %
+                </p>
+                </div>
             </div>
         </AppLayout>
     );

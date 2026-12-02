@@ -14,6 +14,7 @@ use App\Http\Controllers\Dueno\HorarioController;
 use App\Http\Controllers\Dueno\PerroController;
 use App\Http\Controllers\Dueno\PerroEnfermedadController;
 use App\Http\Controllers\Dueno\ReporteController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -22,8 +23,10 @@ Route::get('/', function () {
 })->name('home');
 
 Route::middleware(['auth'])->group(function () {
-    Route::get('dashboard', function () {
-        return Inertia::render('dashboard');
+    Route::get('dashboard', function (Request $request) {
+        return $request->user()->rol === 'admin'
+            ? redirect('/admin/razas')
+            : redirect()->route('dueno.agenda.index');
     })->name('dashboard');
 });
 

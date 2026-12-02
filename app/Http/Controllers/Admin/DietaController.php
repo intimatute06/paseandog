@@ -17,7 +17,7 @@ class DietaController extends Controller
      */
     public function index()
     {
-        return Inertia::render('admin/dietas/index', ['dietas' => Dieta::with(['etapa', 'enfermedad'])->get()]);
+        return Inertia::render('admin/dietas/index', ['dietas' => Dieta::with(['etapa', 'enfermedad'])->orderBy('etapa_id')->get()]);
     }
 
     /**

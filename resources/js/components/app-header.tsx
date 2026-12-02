@@ -11,31 +11,30 @@ import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, Folder, LayoutGrid, Menu, Search } from 'lucide-react';
+import { Menu, Search } from 'lucide-react';
 import AppLogo from './app-logo';
 import AppLogoIcon from './app-logo-icon';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        url: '/dashboard',
-        icon: LayoutGrid,
-    },
+const adminNavItems: NavItem[] = [
+    { title: 'Razas', url: '/admin/razas' },
+    { title: 'Etapas', url: '/admin/etapas' },
+    { title: 'Enfermedades', url: '/admin/enfermedades' },
+    { title: 'Dietas', url: '/admin/dietas' },
+    { title: 'Actividades', url: '/admin/actividades' },
+    { title: 'Alternativas', url: '/admin/alternativas' },
+    { title: 'Usuarios', url: '/admin/usuarios' },
+];
+const duenoNavItems: NavItem[] = [
+    { title: 'Mis perros', url: '/dueno/perros' },
+    { title: 'Mi horario', url: '/dueno/horario' },
+    { title: 'Contactos', url: '/dueno/contactos' },
+    { title: 'Alternativas en casa', url: '/dueno/alternativas' },
+    { title: 'Mi agenda', url: '/dueno/agenda' },
+    { title: 'Reporte', url: '/dueno/reporte' },
 ];
 
-const rightNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        url: 'https://github.com/laravel/react-starter-kit',
-        icon: Folder,
-    },
-    {
-        title: 'Documentation',
-        url: 'https://laravel.com/docs/starter-kits',
-        icon: BookOpen,
-    },
-];
-
+// sin links externos de Laravel
+const rightNavItems: NavItem[] = [];
 const activeItemStyles = 'text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100';
 
 interface AppHeaderProps {
@@ -44,6 +43,9 @@ interface AppHeaderProps {
 
 export function AppHeader({ breadcrumbs = [] }: AppHeaderProps) {
     const page = usePage<SharedData>();
+    // links del menú según el rol: el dueño ve lo suyo; el admin además ve su panel
+    const esAdmin = page.props.auth.user.rol === 'admin';
+    const mainNavItems: NavItem[] = esAdmin ? [...duenoNavItems, ...adminNavItems] : duenoNavItems;
     const { auth } = page.props;
     const getInitials = useInitials();
     return (
@@ -94,7 +96,7 @@ export function AppHeader({ breadcrumbs = [] }: AppHeaderProps) {
                         </Sheet>
                     </div>
 
-                    <Link href="/dashboard" prefetch className="flex items-center space-x-2">
+                    <Link href="/dueno/agenda" prefetch className="flex items-center space-x-2">
                         <AppLogo />
                     </Link>
 

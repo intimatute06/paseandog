@@ -28,9 +28,9 @@ class AgendaController extends Controller
         $eventos =  $request->user() //la persona
             ->agenda() //sus eventos
             ->where('fecha', '>=', today()->toDateString())
-            ->with('agendaperro.perro') //con la agenda del perro que sirve de camino para traer el nombre del perro gracias a la conexion agenda
-            ->orderBy('fecha') //ordenados por diay dentro del dia 
-            ->orderBy('hora_inicio') //por hota
+            ->with('agendaperro.perro', 'contacto', 'alternativa') //con sus perros, el contacto y la alternativa
+            ->orderBy('fecha') //ordenados por dia y dentro del dia 
+            ->orderBy('hora_inicio') //por hora
             ->get(); //trae la lista
         return Inertia::render('dueno/agenda', ['eventos' => $eventos]);
     }

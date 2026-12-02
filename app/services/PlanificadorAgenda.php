@@ -41,11 +41,16 @@ class PlanificadorAgenda
             $etapa = $this->calcularEtapa($perro);
             $intervalo = $this->calcularIntervalo($perro, $etapa);
             $dieta = $this->buscarDieta($perro, $etapa);
-            $perrosQueComen[] = [
-                'perro'   => $perro,
-                'comidas' => $dieta->comidas_dia,
-                'porcion' => $this->calcularPorcion($perro, $dieta),
-            ];
+            //si hay dieta se guarda
+            if ($dieta) {
+                $perrosQueComen[] = [
+                    'perro'   => $perro,
+                    'comidas' => $dieta->comidas_dia,
+                    'porcion' => $this->calcularPorcion($perro, $dieta),
+                ];
+            }
+
+
             $perrosPaseo[] = [
                 'perro' => $perro,
                 'meta' => $perro->raza->minutos_paseo_dia,
@@ -326,6 +331,7 @@ class PlanificadorAgenda
             }
         }
 
+
         //comida fija mañana noche
         $manana = Carbon::parse($user->hora_levantarse)->addMinutes(30);
         $noche = Carbon::parse($user->hora_acostarse)->subMinutes(45);
@@ -369,26 +375,36 @@ class PlanificadorAgenda
                 $alerta = null;
             }
 
-            //evento de comida
-            $evento = $user->agenda()->create([
-                'fecha'        => $fecha,
-                'hora_inicio'  => $horaComida,
-                'duracion_min' => 15,
-                'tipo'         => 'comida',
-                'contacto_id'  => $contactoId,
-                'alternativa_id' => $alternativaId,
-                'alerta'       => $alerta,
-            ]);
-            //perros que aplican a la comida
+            $hayPerros = false;
             foreach ($perrosQueComen as $c) {
-                //este perro come al menos las veces que pide esta comida
                 if ($c['comidas'] >= $comida['minimo']) {
-                    $evento->agendaperro()->create([
-                        'perro_id'  => $c['perro']->id,
-                        'porcion_g' => $c['porcion'],
-                    ]);
+                    $hayPerros = true;
                 }
             }
+            if ($hayPerros) {
+                //evento de comida
+                $evento = $user->agenda()->create([
+                    'fecha'        => $fecha,
+                    'hora_inicio'  => $horaComida,
+                    'duracion_min' => 15,
+                    'tipo'         => 'comida',
+                    'contacto_id'  => $contactoId,
+                    'alternativa_id' => $alternativaId,
+                    'alerta'       => $alerta,
+                ]);
+                //perros que aplican a la comida
+                foreach ($perrosQueComen as $c) {
+                    //este perro come al menos las veces que pide esta comida
+                    if ($c['comidas'] >= $comida['minimo']) {
+                        $evento->agendaperro()->create([
+                            'perro_id'  => $c['perro']->id,
+                            'porcion_g' => $c['porcion'],
+                        ]);
+                    }
+                }
+            }
+
+
         }
     }
 
@@ -459,7 +475,7 @@ class PlanificadorAgenda
                 $maxFalta = $falta;
             }
         }
-        //si a nadie lae falta no hay por que compensar
+        //nadie falta, no hay que compensar
         if ($maxFalta <= 0) {
             return;
         }
@@ -481,6 +497,9 @@ class PlanificadorAgenda
             $hora = Carbon::parse($user->hora_acostarse)->subMinutes(60)->format('H:i:s');
         }
 
+        //alerta
+        $texalerta = 'Faltan ' . $maxFalta . ' min de paseo: Compensar con ' . $minutos . ' min';
+
         //guardar el evento
         $evento = $user->agenda()->create([
             'fecha' => $fecha,
@@ -488,6 +507,7 @@ class PlanificadorAgenda
             'duracion_min' => $minutos,
             'tipo'  => 'compensacion',
             'actividad_id' => $actividad->id,
+            'alerta' => $texalerta,
         ]);
 
         //cada perro con sus minutos
