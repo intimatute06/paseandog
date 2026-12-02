@@ -39,6 +39,20 @@ class EtapaController extends Controller
             'intervalo_max_horas' => ['required', 'numeric', 'decimal:0,1', 'min:0.5', 'max:24'],
             'salidas_min_dia' => ['required', 'integer', 'min:1', 'max:12'],
         ]);
+        //para evitar huecos
+        if($datos['edad_min_meses']>0){
+            $anterior = Etapa::where('edad_max_meses', $datos['edad_min_meses']-1)->exists();
+                
+            $siguiente = Etapa::where('edad_min_meses', $datos['edad_max_meses']+1)->exists();
+            //compara la edad minima de las que existen con la maxima de la nueva
+            $hayArriba = Etapa::where('edad_min_meses', '>', $datos['edad_max_meses'])->exists();
+
+            if(!$anterior || ($hayArriba && ! $siguiente)){
+                throw ValidationException::withMessages([
+                    'rango' => 'Hay un hueco en esta creacion de etapa'
+                ]);
+            }
+        }
 
         $cruce = Etapa::where('edad_min_meses', '<=', $datos['edad_max_meses'])
             ->where('edad_max_meses', '>=', $datos['edad_min_meses'])
@@ -83,9 +97,24 @@ class EtapaController extends Controller
             'intervalo_max_horas' => ['required', 'numeric', 'decimal:0,1', 'min:0.5', 'max:24'],
             'salidas_min_dia' => ['required', 'integer', 'min:1', 'max:12'],
         ]);
+         //para evitar huecos
+        if($datos['edad_min_meses']>0){
+            $anterior = Etapa::where('edad_max_meses', $datos['edad_min_meses']-1)->where('id', '!=', $etapa->id)->exists();
+                
+            $siguiente = Etapa::where('edad_min_meses', $datos['edad_max_meses']+1)->where('id', '!=', $etapa->id)->exists();
+            //compara la edad minima de las que existen con la maxima de la nueva, o si es la ultima
+            $hayArriba = Etapa::where('edad_min_meses', '>', $datos['edad_max_meses'])->where('id', '!=', $etapa->id)->exists();
+
+            if(!$anterior || ($hayArriba && ! $siguiente)){
+                throw ValidationException::withMessages([
+                    'rango' => 'Hay un hueco en esta creacion de etapa'
+                ]);
+            }
+        }
 
         $cruce = Etapa::where('edad_min_meses', '<=', $datos['edad_max_meses'])
             ->where('edad_max_meses', '>=', $datos['edad_min_meses'])
+            //resultados falsos ignora a su propio id
             ->where('id', '!=', $etapa->id)
             ->exists();
         if ($cruce) {

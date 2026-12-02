@@ -39,6 +39,9 @@ class PlanificadorAgenda
 
             //llamaos al metodo de la misma clase para el perro del usuario
             $etapa = $this->calcularEtapa($perro);
+            if(!$etapa){
+                continue;//siguiente perro
+            }
             $intervalo = $this->calcularIntervalo($perro, $etapa);
             $dieta = $this->buscarDieta($perro, $etapa);
             //si hay dieta se guarda
