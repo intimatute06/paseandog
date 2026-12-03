@@ -1,6 +1,6 @@
 import AppLayout from '@/layouts/app-layout';
 import { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 
 interface AgendaPerro {
     id: number;
@@ -27,6 +27,19 @@ export default function Agenda({ eventos }: { eventos: Evento[] }) {
     const [diaElegido, setDiaElegido] = useState(dias[0]);
     // solo los eventos de ese día
     const eventosDelDia = eventos.filter((e) => e.fecha.slice(0, 10) === diaElegido);
+    const { errors } = usePage().props;
+    const colorEstado = (estado: string) => {
+        if (estado === 'cumplido') {
+            return 'bg-green-600/20 text-green-400';
+        }
+        if (estado === 'incompleto') {
+            return 'bg-amber-600/20 text-amber-400';
+        }
+        if (estado === 'omitido') {
+            return 'bg-red-600/20 text-red-400';
+        }
+        return 'bg-gray-500/20 text-gray-400';
+    };
     return (
         <AppLayout>
             <Head title="Mi agenda" />
@@ -34,10 +47,11 @@ export default function Agenda({ eventos }: { eventos: Evento[] }) {
                 <div className="rounded-xl border bg-card p-6 shadow-sm">
                     <div className="mb-4 flex items-center justify-between">
                         <h1 className="text-2xl font-bold">Mi agenda</h1>
-                        <Link href={route('dueno.agenda.generar')} method="post" as="button">
+                        <Link href={route('dueno.agenda.generar')} method="post" as="button" className="rounded-md bg-primary px-4 py-2 text-primary-foreground">
                             Generar agenda
                         </Link>
                     </div>
+                    {errors.horas && <p className="mb-4 text-red-600">{errors.horas}</p>}
 
                     <div className="mb-4 flex gap-2 border-b">
                         {dias.map((dia) => (
@@ -61,6 +75,7 @@ export default function Agenda({ eventos }: { eventos: Evento[] }) {
                                     <th className="p-2">Tipo</th>
                                     <th className="p-2">Duración</th>
                                     <th className="p-2">Perros</th>
+                                    <th className="p-2">Estado</th>
                                     <th className="p-2">Alerta</th>
                                 </tr>
                             </thead>
@@ -88,23 +103,15 @@ export default function Agenda({ eventos }: { eventos: Evento[] }) {
                                                         {ap.minutos_requeridos ? ` · ${ap.minutos_requeridos} min${ap.intensidad ? ` (${ap.intensidad})` : ''}` : ''}
                                                     </span>
 
-
-                                                    <select
-                                                        value={ap.estado}
-                                                        onChange={(e) =>
-                                                            router.put(
-                                                                route('dueno.agenda.marcar', ap.id),
-                                                                { estado: e.target.value },
-                                                                { preserveScroll: true },
-                                                            )
-                                                        }
-                                                        className="rounded border px-1 text-sm"
-                                                    >
-                                                        <option value="pendiente" disabled>Pendiente</option>
-                                                        <option value="cumplido">Cumplido</option>
-                                                        <option value="incompleto">Incompleto</option>
-                                                        <option value="omitido">Omitido</option>
-                                                    </select>
+                                                </div>
+                                            ))}
+                                        </td>
+                                        <td className="p-2">
+                                            {evento.agendaperro.map((ap) => (
+                                                <div key={ap.id} className="py-1">
+                                                    <span className={`inline-block rounded-full px-3 py-0.5 text-xs font-medium capitalize ${colorEstado(ap.estado)}`}>
+                                                        {ap.estado}
+                                                    </span>
                                                 </div>
                                             ))}
                                         </td>

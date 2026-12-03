@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dueno;
 use App\Http\Controllers\Controller;
 use App\Models\Perro;
 use App\Models\Raza;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -17,7 +18,19 @@ class PerroController extends Controller
     public function index(Request $request)
     {
         $perros = $request->user()->perros()->with('raza')->get();
-        return Inertia::render('dueno/perros/index', ['perros' => $perros]);
+
+        $edades = [];
+        foreach ($perros as $perro) {
+            $meses = (int) abs(Carbon::parse($perro->fecha_nacimiento)->diffInMonths(now()));
+            $anios = intdiv($meses, 12);
+            $mesesRestantes = $meses % 12;
+            $edades[$perro->id] = $anios . ' años y ' . $mesesRestantes . ' meses';
+        }
+
+        return Inertia::render('dueno/perros/index', [
+            'perros' => $perros,
+            'edades' => $edades,
+        ]);
     }
 
     /**
@@ -82,7 +95,7 @@ class PerroController extends Controller
         if ($perro->user_id !== $request->user()->id) {
             abort(403);
         }
-        
+
         $datos = $request->validate([
             'raza_id' => ['required', 'integer', 'exists:razas,id'],
             'nombre' => ['required', 'string', 'max:50', 'regex:/^[\pL\s\-]+$/u'],

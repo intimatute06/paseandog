@@ -16,6 +16,13 @@ class AgendaController extends Controller
     //el controlador no piensa: solo llama al core para que arme la agenda
     public function generar(Request $request, PlanificadorAgenda $planificador)
     {
+        //si no hay hora de acostarse y hora de levantarse
+        $usuario = $request->user();
+        if(!$usuario->hora_acostarse || !$usuario->hora_levantarse){
+            return back()->withErrors([
+                'horas' => 'Configura tu hora de levantarse y de acostarse',
+            ]);
+        }
         $planificador->generarAgenda($request->user());
         return to_route('dueno.agenda.index');
     }

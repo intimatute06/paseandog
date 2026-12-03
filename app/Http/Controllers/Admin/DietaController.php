@@ -7,6 +7,7 @@ use App\Models\Enfermedad;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Dieta;
+use App\Models\PerroEnfermedad;
 use Inertia\Inertia;
 use Illuminate\Validation\ValidationException;
 
@@ -118,6 +119,12 @@ class DietaController extends Controller
         if(!$dieta->enfermedad_id){
             return back()->withErrors([
                 'borrar' => 'No se puede borrar la dieta base de esta etapa, porque los perros sin enfermedad necesitan una'
+            ]);
+        }
+
+        if (PerroEnfermedad::where('enfermedad_id', $dieta->enfermedad_id)->where('activa', true)->exists()) {
+            return back()->withErrors([
+                'borrar' => 'No se puede borrar una dieta cuya enfermedad esté en uso'
             ]);
         }
 

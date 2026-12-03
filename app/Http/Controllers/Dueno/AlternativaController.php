@@ -14,7 +14,7 @@ class AlternativaController extends Controller
 
     public function index(Request $request){
         //traigo a las alternativas completas para mostrar todas las casilllas
-        $alternativas = Alternativa::orderBy('nombre')->get(['id', 'nombre', 'aplica_a']);
+        $alternativas = Alternativa::orderBy('nombre')->get(['id', 'nombre', 'aplica_a', 'instrucciones']);
         return Inertia::render('dueno/alternativas',['alternativas' => $alternativas,
         //el pluck solo sirve para que nos de las columnas con el id para que sea mas facil manipular la informacion
         'marcadas' => $request->user()->alternativas()->pluck('alternativas.id')]);
