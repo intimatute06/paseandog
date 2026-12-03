@@ -115,6 +115,12 @@ class DietaController extends Controller
      */
     public function destroy(Dieta $dieta)
     {
+        if(!$dieta->enfermedad_id){
+            return back()->withErrors([
+                'borrar' => 'No se puede borrar la dieta base de esta etapa, porque los perros sin enfermedad necesitan una'
+            ]);
+        }
+
         $dieta->delete();
 
         return to_route('admin.dietas.index');

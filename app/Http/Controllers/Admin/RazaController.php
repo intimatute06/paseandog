@@ -81,6 +81,11 @@ class RazaController extends Controller
      */
     public function destroy(Raza $raza)
     {
+        if($raza->perros()->exists()){
+            return back()->withErrors([
+                'borrar' => 'Esta raza tiene perros registrados',
+            ]);
+        }
         $raza->delete();
         
         return to_route('admin.razas.index');

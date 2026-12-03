@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\Enfermedad;
+use App\Models\PerroEnfermedad;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -32,9 +33,9 @@ class EnfermedadController extends Controller
     public function store(Request $request)
     {
         $datos = $request->validate([
-            'nombre' => ['required', 'string', 'max:100', 'unique:enfermedades','regex:/^[\pL\s\-]+$/u'],
+            'nombre' => ['required', 'string', 'max:100', 'unique:enfermedades', 'regex:/^[\pL\s\-]+$/u'],
             'descripcion' => ['nullable', 'string'],
-            'intensidad_max' => ['nullable', 'string', 'in:baja,media,alta'],
+            'intensidad_max' => ['nullable', 'string', 'in:baja,media'],
             'intervalo_max_horas' => ['nullable', 'numeric', 'decimal:0,1', 'min:0.5', 'max:24'],
             'restriccion_alimentaria' => ['nullable', 'string'],
 
@@ -67,9 +68,9 @@ class EnfermedadController extends Controller
     public function update(Request $request, Enfermedad $enfermedad)
     {
         $datos = $request->validate([
-            'nombre' => ['required', 'string', 'max:100','regex:/^[\pL\s\-]+$/u',  Rule::unique('enfermedades')->ignore($enfermedad->id)],
+            'nombre' => ['required', 'string', 'max:100', 'regex:/^[\pL\s\-]+$/u',  Rule::unique('enfermedades')->ignore($enfermedad->id)],
             'descripcion' => ['nullable', 'string'],
-            'intensidad_max' => ['nullable', 'string', 'in:baja,media,alta'],
+            'intensidad_max' => ['nullable', 'string', 'in:baja,media'],
             'intervalo_max_horas' => ['nullable', 'numeric', 'decimal:0,1', 'min:0.5', 'max:24'],
             'restriccion_alimentaria' => ['nullable', 'string'],
 
@@ -89,7 +90,14 @@ class EnfermedadController extends Controller
 
         if ($enfermedad->dietas()->exists()) {
             return back()->withErrors([
-                'borrar' => 'No se puede borrar esta etapa porque hay dietas que la usan.',
+                'borrar' => 'No se puede borrar esta enfermedad porque hay dietas que la usan.',
+            ]);
+        }
+
+        if (PerroEnfermedad::where('enfermedad_id', $enfermedad->id)->exists()) {
+            return back()->withErrors([
+                'borrar' => 'No se puede borrar una enfermedad en uso',
+
             ]);
         }
 

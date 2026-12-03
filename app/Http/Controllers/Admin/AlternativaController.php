@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Agenda;
 use App\Models\Alternativa;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -79,6 +80,13 @@ class AlternativaController extends Controller
      */
     public function destroy(Alternativa $alternativa)
     {
+        if($alternativa->users()->exists() || Agenda::where('alternativa_id', $alternativa->id)->exists()) {
+            return back()-> withErrors([
+                'borrar' => 'No se puede borrar una alternativa en uso',
+            ]);
+
+        }
+
         $alternativa->delete();
 
         return to_route('admin.alternativas.index');

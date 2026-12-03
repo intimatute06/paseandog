@@ -1,5 +1,5 @@
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 
 interface Actividad {
     id: number;
@@ -17,6 +17,7 @@ const tipos: Record<string, string> = {
 };
 
 export default function Index({ actividades }: { actividades: Actividad[] }) {
+    const {errors} = usePage().props;
     return (
         <AppLayout>
             <Head title="Actividades de compensación" />
@@ -25,6 +26,7 @@ export default function Index({ actividades }: { actividades: Actividad[] }) {
                     <h1 className="text-2xl font-bold">Actividades de compensación</h1>
                     <Link href={route('admin.actividades.create')}>Nueva actividad</Link>
                 </div>
+                {errors.borrar && <p className="mb-4 text-red-600">{errors.borrar}</p>}
 
                 {actividades.length === 0 ? (
                     <p>No hay actividades registradas.</p>

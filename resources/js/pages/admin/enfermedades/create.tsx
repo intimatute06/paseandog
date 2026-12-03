@@ -56,7 +56,7 @@ export default function Create() {
                             <option value="">Sin límite</option>
                             <option value="baja">Baja</option>
                             <option value="media">Media</option>
-                            <option value="alta">Alta</option>
+                            
                         </select>
                         <InputError message={errors.intensidad_max} />
                     </div>

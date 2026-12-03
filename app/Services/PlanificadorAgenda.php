@@ -39,8 +39,8 @@ class PlanificadorAgenda
 
             //llamaos al metodo de la misma clase para el perro del usuario
             $etapa = $this->calcularEtapa($perro);
-            if(!$etapa){
-                continue;//siguiente perro
+            if (!$etapa) {
+                continue; //siguiente perro
             }
             $intervalo = $this->calcularIntervalo($perro, $etapa);
             $dieta = $this->buscarDieta($perro, $etapa);
@@ -137,10 +137,26 @@ class PlanificadorAgenda
     //intensidad del paseo, normal a menos que el perro tenga enfermedad
     private function calcularIntensidad($perro)
     {
-        $intensidad = $perro->raza->nivel_energia;
+        $niveles = ['baja' => 1, 'media' => 2, 'alta' => 3];
+        $intensidad = strtolower($perro->raza->nivel_energia);
         foreach ($perro->enfermedades as $registro) {
             if ($registro->activa && $registro->enfermedad->intensidad_max !== null) {
-                $intensidad = $registro->enfermedad->intensidad_max;
+                $tope = $registro->enfermedad->intensidad_max;
+                //entra el tope de la enfermedad
+                if (isset($niveles[$tope])) {
+                    $numeroTope = $niveles[$tope];
+                } else {
+                    $numeroTope = 3;
+                }
+                //entra el tope de la intensidad del perro
+                if (isset($niveles[$intensidad])) {
+                    $numeroActual = $niveles[$intensidad];
+                } else {
+                    $numeroActual = 3;
+                }
+                if ($numeroTope < $numeroActual) {
+                    $intensidad = $tope;
+                }
             }
         }
         return $intensidad;
@@ -406,8 +422,6 @@ class PlanificadorAgenda
                     }
                 }
             }
-
-
         }
     }
 

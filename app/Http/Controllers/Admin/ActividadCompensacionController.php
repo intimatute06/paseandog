@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActividadCompensacion;
+use App\Models\Agenda;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -84,6 +85,11 @@ class ActividadCompensacionController extends Controller
      */
     public function destroy(ActividadCompensacion $actividad)
     {
+        if(Agenda::where('actividad_id', $actividad->id)->exists()){
+            return back()->withErrors([
+                'borrar' => 'No se puede borrar una actividad en uso',
+            ]);
+        }
         $actividad->delete();
 
         return to_route('admin.actividades.index');

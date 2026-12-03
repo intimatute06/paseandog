@@ -1,5 +1,5 @@
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 
 interface Alternativa {
     id: number;
@@ -14,6 +14,7 @@ const aplicaA: Record<string, string> = {
 };
 
 export default function Index({ alternativas }: { alternativas: Alternativa[] }) {
+    const { errors } = usePage().props;
     return (
         <AppLayout>
             <Head title="Alternativas en casa" />
@@ -22,6 +23,7 @@ export default function Index({ alternativas }: { alternativas: Alternativa[] })
                     <h1 className="text-2xl font-bold">Alternativas en casa</h1>
                     <Link href={route('admin.alternativas.create')}>Nueva alternativa</Link>
                 </div>
+                {errors.borrar && <p className="mb-4 text-red-600">{errors.borrar}</p>}
 
                 {alternativas.length === 0 ? (
                     <p>No hay alternativas registradas.</p>

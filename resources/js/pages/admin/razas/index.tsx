@@ -1,5 +1,5 @@
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 
 interface Raza {
     id: number;
@@ -10,6 +10,7 @@ interface Raza {
 }
 
 export default function Index({ razas }: { razas: Raza[] }) {
+    const { errors } = usePage().props;
     return (
         <AppLayout>
             <Head title="Razas" />
@@ -18,6 +19,7 @@ export default function Index({ razas }: { razas: Raza[] }) {
                     <h1 className="text-2xl font-bold">Razas</h1>
                     <Link href={route('admin.razas.create')}>Nueva Raza</Link>
                 </div>
+                {errors.borrar && <p className="mb-4 text-red-600">{errors.borrar}</p>}
 
                 {razas.length === 0 ? (
                     <p>No hay razas registradas.</p>
