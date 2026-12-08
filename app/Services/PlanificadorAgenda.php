@@ -15,13 +15,34 @@ class PlanificadorAgenda
     //aqui va el metodo principal:el controlador
     public function generarAgenda(User $user): void
     {
-         
+
 
         $fecha = Carbon::today();
-        //borra solo los eventos futuros que no se han marcado
-        $user->agenda()->where('fecha', '>=', $fecha->toDateString())->whereDoesntHave('agendaperro', function ($q) {
-            $q->where('estado', '!=', 'pendiente');
-        })->delete();
+
+        //fechas futuras con algo marcado
+        $diasMarcados = $user->agenda()
+            ->where('fecha', '>=', $fecha->toDateString())
+            ->whereHas('agendaperro', function ($q) {
+                $q->where('estado', '!=', 'pendiente');
+            })
+            ->pluck('fecha')
+            ->map(function ($f) {
+                return $f->toDateString();
+            })
+            ->unique()
+            ->toArray();
+
+        $user->agenda()
+            ->where('fecha', '>=', $fecha->toDateString())
+            ->whereNotIn('fecha',$diasMarcados)
+            ->whereDoesntHave('agendaperro', function ($q) {
+                $q->where('estado', '!=', 'pendiente');
+            })->delete();
+
+        // //borra solo los eventos futuros que no se han marcado
+        // $user->agenda()->where('fecha', '>=', $fecha->toDateString())->whereDoesntHave('agendaperro', function ($q) {
+        //     $q->where('estado', '!=', 'pendiente');
+        // })->delete();
 
 
         //para los 2 perros
@@ -34,7 +55,7 @@ class PlanificadorAgenda
         //para la meta de paseos que cumplir
         $metaPaseo = 0;
 
-        foreach ($user->perros as $perro) {//por cada perro de usuario
+        foreach ($user->perros as $perro) { //por cada perro de usuario
 
             //metodo de calcular etapa
             $etapa = $this->calcularEtapa($perro);
@@ -81,10 +102,14 @@ class PlanificadorAgenda
             //obtenemos el dia por cada vuelta fecha(dia)+1+2 y asi
             $dia = $fecha->copy()->addDays($i);
 
+            if(in_array($dia->toDateString(),$diasMarcados)){
+                continue;
+            }
+
             //los huecos de ese día:dayOfWeekIso pasa la fecha a un numero
             $libres = $this->bloquesLibres($user, $dia->dayOfWeekIso);
 
-           
+
             $candidatasPaseo = $this->ubicarNecesidades($user, $user->perros, $dia->toDateString(), $libres, $intervaloMenor, $contacto, $altNecesidades);
 
             $this->ubicarComidas($user, $perrosQueComen, $dia->toDateString(), $libres, $contacto, $altComida);
@@ -112,8 +137,6 @@ class PlanificadorAgenda
             if ($edadMeses >= $etapa->edad_min_meses && $edadMeses <= $etapa->edad_max_meses) {
                 return $etapa;
             }
-        
-
         }
         return null;
     }
@@ -134,7 +157,7 @@ class PlanificadorAgenda
     //intensidad del paseo menos que el perro tenga enfermedad
     private function calcularIntensidad($perro)
     {
-        $niveles = ['baja' => 1, 'media' => 2, 'alta' => 3];//poder hacer la comparacion
+        $niveles = ['baja' => 1, 'media' => 2, 'alta' => 3]; //poder hacer la comparacion
 
         $intensidad = strtolower($perro->raza->nivel_energia);
         foreach ($perro->enfermedades as $registro) {
@@ -224,7 +247,7 @@ class PlanificadorAgenda
     //ubicar las salidas de necesidades segun el intervalo
     private function ubicarNecesidades($user, $perros, $fecha, $libres, $intervalo, $contacto, $altNecesidades)
     {
-        
+
         $hora = Carbon::parse($user->hora_levantarse); //carbon para que la hora sea objeto que se pueda calcular
         $acostarse = Carbon::parse($user->hora_acostarse);
 
@@ -339,7 +362,7 @@ class PlanificadorAgenda
     private function calcularPorcion($perro, $dieta)
     {
         $porcion_diaria = (float)$perro->peso_kg * (float)$dieta->porcion_por_kg;
-        
+
         $porcion_por_comida = $porcion_diaria / $dieta->comidas_dia;
 
         //numero mas cercano
@@ -577,7 +600,7 @@ class PlanificadorAgenda
             //adelantar al final del hueco a menos 15 minutos de la salida
             $antes = Carbon::parse($hueco['fin'])->subMinutes(15);
             $despues = Carbon::parse($hueco['inicio']);
-        
+
             //si el borde esta antes de la salida
             if ($antes < $horaCarbon) {
                 $distancia = $antes->diffInMinutes($horaCarbon);
