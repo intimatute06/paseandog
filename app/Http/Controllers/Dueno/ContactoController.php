@@ -44,7 +44,7 @@ class ContactoController extends Controller
             'predeterminado' => ['boolean']
 
         ]);
-        // si lo marco como principal, desmarco todos los demás
+        //si lo marco como principal, desmarco todos los demás
         if (!empty($datos['predeterminado'])) {
             $request->user()->contactos()->update(['predeterminado' => false]);
         }

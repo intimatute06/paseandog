@@ -21,8 +21,11 @@ class PerroController extends Controller
 
         $edades = [];
         foreach ($perros as $perro) {
+            //diferencia de meses entre la fecha y hoy
             $meses = (int) abs(Carbon::parse($perro->fecha_nacimiento)->diffInMonths(now()));
+        
             $anios = intdiv($meses, 12);
+
             $mesesRestantes = $meses % 12;
             $edades[$perro->id] = $anios . ' años y ' . $mesesRestantes . ' meses';
         }

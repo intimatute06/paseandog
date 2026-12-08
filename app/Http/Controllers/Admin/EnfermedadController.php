@@ -96,7 +96,7 @@ class EnfermedadController extends Controller
 
         if (PerroEnfermedad::where('enfermedad_id', $enfermedad->id)->exists()) {
             return back()->withErrors([
-                'borrar' => 'No se puede borrar una enfermedad en uso',
+                'borrar' => 'No se puede borrar una enfermedad por que hay perros que la usan',
 
             ]);
         }

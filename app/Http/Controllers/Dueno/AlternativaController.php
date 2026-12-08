@@ -23,9 +23,8 @@ class AlternativaController extends Controller
     public function guardar(Request $request){
         $datos = $request->validate([
             'alternativas' => ['array'],
-            //cada id  que llega a la lista es un numero 
-            //y debe existir, recorre las alternativas que selecciono el usuario 
-            //y valida que exista
+            //lista completa
+            //cada elemento de la lista exista
             'alternativas.*' => ['integer', 'exists:alternativas,id'],
         ]);
 

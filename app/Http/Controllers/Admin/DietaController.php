@@ -27,6 +27,7 @@ class DietaController extends Controller
     public function create()
     {
         return Inertia::render('admin/dietas/create', [
+            //modelo y datos de migracion
             'etapas' => Etapa::orderBy('edad_min_meses')->get(['id', 'nombre']),
             'enfermedades' => Enfermedad::orderBy('nombre')->get(['id', 'nombre']),
             'existentes' => Dieta::get(['etapa_id', 'enfermedad_id']),
@@ -78,6 +79,7 @@ class DietaController extends Controller
             'dieta' => $dieta,
             'etapas' => Etapa::orderBy('edad_min_meses')->get(['id', 'nombre']),
             'enfermedades' => Enfermedad::orderBy('nombre')->get(['id', 'nombre']),
+            //dieta propia
             'existentes' => Dieta::where('id', '!=', $dieta->id)->get(['etapa_id', 'enfermedad_id']),
         ]);
     }

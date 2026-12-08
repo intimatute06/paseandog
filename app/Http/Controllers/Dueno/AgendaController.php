@@ -23,16 +23,17 @@ class AgendaController extends Controller
                 'horas' => 'Configura tu hora de levantarse y de acostarse',
             ]);
         }
+        //crea los eventos y los guarda en planificador
         $planificador->generarAgenda($request->user());
         return to_route('dueno.agenda.index');
     }
 
-    //index siemre index
+    
 
     public function index(Request $request)
     {
-        //los eventos para la agenda
-        $eventos =  $request->user() //la persona
+        
+        $eventos =  $request->user() 
             ->agenda() //sus eventos
             ->where('fecha', '>=', today()->toDateString())
             ->with('agendaperro.perro', 'contacto', 'alternativa') //con sus perros, el contacto y la alternativa
@@ -86,9 +87,11 @@ class AgendaController extends Controller
             'perros.*.estado'             => ['required', 'in:pendiente,cumplido,incompleto,omitido'],
             'perros.*.minutos_realizados' => ['nullable', 'integer', 'min:0'],
         ]);
+
         $deficitPorPerro = [];
+
         foreach ($datos['perros'] as $fila) {
-            //solo filas que pertenecen a este evento
+            //regresar el id de la agenda perro
             $registro = $evento->agendaperro()->find($fila['id']);
             if (! $registro) {
                 continue;
@@ -115,12 +118,14 @@ class AgendaController extends Controller
             if ($evento->tipo === 'paseo' && $fila['estado'] === 'incompleto') {
                 $deficit = $registro->minutos_requeridos - (int) $fila['minutos_realizados'];
                 if ($deficit > 0) {
-                    $deficitPorPerro[$registro->perro_id] = $deficit;
+                    $deficitPorPerro[$registro->perro_id] = $deficit;//minutos que faltaron
                 }
             }
         }
-        //si hay deficit, crear la compensacion, borrando la anterior para evitar duplicados 
+        
         $actividad = ActividadCompensacion::orderByDesc('factor_equivalencia')->first();
+
+        //borra la compensacion que ya se habia creado para este paseo
         Agenda::where('compensa_agenda_id', $evento->id)->delete();
 
         if($deficitPorPerro && $actividad){
@@ -134,6 +139,7 @@ class AgendaController extends Controller
                 'actividad_id' => $actividad->id,
                 'compensa_agenda_id' => $evento->id,
             ]);
+            //cuantos minutos le tocan a cada perro 
             foreach($deficitPorPerro as $perroId => $deficit){
                 $compensacion->agendaperro()->create([
                     'perro_id' => $perroId,

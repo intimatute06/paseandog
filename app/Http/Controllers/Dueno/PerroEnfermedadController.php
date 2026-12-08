@@ -48,8 +48,7 @@ class PerroEnfermedadController extends Controller
         ]);
 
         $perro->enfermedades()->create($datos);
-        //el perro por que estamos hablando del perro, las enfermedades,
-        //y creamos los datos
+        //el perro por que estamos hablando del perro, las enfermedades
 
         return to_route('dueno.perros.enfermedades.index', $perro);
     }

@@ -43,7 +43,7 @@ class HorarioController extends Controller
             throw ValidationException::withMessages(['hora_inicio' => 'Primero guarda la hora de levantarse y de acostarse']);
         }
 
-        // el bloque tiene que caber dentro del día (entre levantarse y acostarse)
+        //el bloque tiene que caber dentro del día (entre levantarse y acostarse)
         $levantarse = substr($usuario->hora_levantarse, 0, 5);
         $acostarse = substr($usuario->hora_acostarse, 0, 5);
 
@@ -56,12 +56,11 @@ class HorarioController extends Controller
         }
 
 
-        // revisa si el bloque nuevo choca con alguno que ya tengo guardado el MISMO día:
+        // revisa si el bloque nuevo choca con alguno que ya tengo guardado ese día:
         $cruza = $request->user()->horarios()
             ->where('dia_semana', $datos['dia_semana'])
             ->where('hora_inicio', '<', $datos['hora_fin'])
             ->where('hora_fin', '>', $datos['hora_inicio'])
-            // esto se encarga de que 2 actividades no ocupenun mismo bloque
             ->exists();
 
         if ($cruza) {

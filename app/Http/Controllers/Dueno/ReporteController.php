@@ -16,22 +16,22 @@ class ReporteController extends Controller
             ->with('agendaperro')
             ->get();
 
-        //recorre cada evento y lo pone en el grupo que le toque, SEPARA eventos por dia
+        //grupos de eventos y los reparte en grupos segun la fecha
         $porDia = $eventos->groupBy(fn($e) => $e->fecha->toDateString());
 
         //recorrer los 7 dias 
         $dias = [];
-        // de hace 6 dias hasta hoy en orden, para definir su estado
+        //de hace 6 dias hasta hoy en orden, para definir su estado
         for ($i = 6; $i >= 0; $i--) {
             $dia = today()->subDays($i);
             $clave = $dia->toDateString();
-
+            //busca la etiqueta igual a clave
             $eventosDia = $porDia->get($clave, collect());
 
-            //todos los estados de los perros de ese dia, JUNTA estados por dia
+            //todos los estados de los perros de ese dia
             $estados = $eventosDia->flatMap(fn($e) => $e->agendaperro->pluck('estado'));
 
-            //estado del dia
+            
             $esHoy = $dia->isToday();
 
             if ($estados->isEmpty()) {
@@ -56,9 +56,10 @@ class ReporteController extends Controller
 
                 if ($compensado) {
                     $estado = 'compensado';
-                } else {
+                } else { 
                     $estado = 'incompleto';
                 }
+                
             } else {
                 $estado = 'cumplido';
             }
@@ -85,44 +86,43 @@ class ReporteController extends Controller
                     }
                 }
 
-                    if ($todosCumplidos) {
-                        $cumplidos++;
-                    } elseif ($estadosEven->contains('incompleto')) {
-                        //busca la compensacion que compensa a un paseo incompleto por el id
-                        $comp = $eventosDia->firstWhere('compensa_agenda_id', $e->id);
-                        //si los dos perros cumplieron esta compensada
-                        if ($comp && $comp->agendaperro->every(fn($ap) => $ap->estado === 'cumplido')) {
-                            $compensados++;
-                        }
+                if ($todosCumplidos) {
+                    $cumplidos++;
+                } elseif ($estadosEven->contains('incompleto')) {
+                    //busca la compensacion que compensa a un paseo incompleto por el id
+                    $comp = $eventosDia->firstWhere('compensa_agenda_id', $e->id);
+                    //si los dos perros cumplieron esta compensada
+                    if ($comp && $comp->agendaperro->every(fn($ap) => $ap->estado === 'cumplido')) {
+                        $compensados++;
                     }
                 }
-                //guardar ese dia con sus eventos
-                $dias[] = [
-                    'fecha'        => $clave,
-                    'estado'       => $estado,
-                    'planificados' => $planificados,
-                    'cumplidos'    => $cumplidos,
-                    'compensados'  => $compensados,
-                ];
             }
+            //guardar ese dia con sus eventos
+            $dias[] = [
+                'fecha'        => $clave,
+                'estado'       => $estado,
+                'planificados' => $planificados,
+                'cumplidos'    => $cumplidos,
+                'compensados'  => $compensados,
+            ];
+        }
         //sumar los numeros de la semana
         $totalPlanificados = 0;
         $totalCumplidos = 0;
         $totalCompensados = 0;
 
-        foreach($dias as $d){
+        foreach ($dias as $d) {
             $totalPlanificados += $d['planificados'];
             $totalCumplidos += $d['cumplidos'];
             $totalCompensados += $d['compensados'];
         }
-        if($totalPlanificados > 0){
-            $porcentaje = round(($totalCumplidos+$totalCompensados)/$totalPlanificados*100);
-
-        }else{
+        if ($totalPlanificados > 0) {
+            $porcentaje = round(($totalCumplidos + $totalCompensados) / $totalPlanificados * 100);
+        } else {
             $porcentaje = 0; //no hay nada planificado
         }
 
-        return Inertia::render('dueno/reporte',[
+        return Inertia::render('dueno/reporte', [
             'dias' => $dias,
             'porcentaje' => $porcentaje,
             'planificados' => $totalPlanificados,
@@ -130,5 +130,4 @@ class ReporteController extends Controller
             'compensados' => $totalCompensados,
         ]);
     }
-
 }

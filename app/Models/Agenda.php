@@ -32,8 +32,7 @@ class Agenda extends Model
     public function user(){
         return $this->belongsTo(User::class);
     }
-    //y tambien con perros pero la agenda por que esto
-    //es una agenda del perro y del usuario
+    
     //en este caso es hasmany por que puede tener muchos perros
     public function agendaperro(){
         return $this->hasMany(AgendaPerro::class);
